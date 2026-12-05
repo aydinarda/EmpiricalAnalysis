@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Colonial Origins of Comparative Development, revisited</title>
+  <meta name="description" content="A replication and extension of Acemoglu, Johnson and Robinson (2001).">
+  <link rel="stylesheet" href="data/tables.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <!-- Plotly.js 3.6.0 (geo bundle: scatter, scattergeo, choropleth), the same major version as plotly.py 6.8 in the Streamlit app -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.6.0/plotly-geo.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
+  <script src="assets/estimator.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <div class="brand">
+        <h1 data-site="title"></h1>
+        <p class="subtitle" data-site="subtitle"></p>
+      </div>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Home -->
+    <section class="tab" id="tab-home" role="tabpanel" hidden>
+      <p class="lead" data-md="home_lead"></p>
+      <div class="tiles" id="tiles"></div>
+      <p class="caption" data-md="home_tiles_note"></p>
+      <div class="cols">
+        <div data-md-block="home_idea"></div>
+        <div data-md-block="home_extension"></div>
+      </div>
+    </section>
+
+    <!-- Map -->
+    <section class="tab" id="tab-map" role="tabpanel" hidden>
+      <p data-md="map_intro"></p>
+      <div class="filters" id="map-filters" role="group" aria-label="Map layers"></div>
+      <div class="chart chart-map" id="map"></div>
+      <p class="caption" data-md="map_note"></p>
+    </section>
+
+    <!-- Main results of the paper -->
+    <section class="tab" id="tab-paper" role="tabpanel" hidden>
+      <p data-md="paper_intro"></p>
+      <h2 data-text="table1_title"></h2>
+      <div data-table="table1"></div>
+      <p class="rt-note" data-md="paper_table_note"></p>
+      <p data-md="paper_interpretation"></p>
+      <p data-md="paper_figures_intro"></p>
+      <div class="filters" id="fig-filters" role="group" aria-label="Sample of the figures"></div>
+      <div class="figures" id="figures"></div>
+    </section>
+
+    <!-- Explore yourself & our extension -->
+    <section class="tab" id="tab-explore" role="tabpanel" hidden>
+      <p data-md="explore_intro"></p>
+      <p data-md="explore_hypotheses"></p>
+      <h2 data-text="beta_chart_title"></h2>
+      <div class="chart chart-beta" id="beta"></div>
+      <p class="caption" data-md="explore_chart_note"></p>
+      <div data-md-block="explore_results"></div>
+
+      <div class="table-head">
+        <h2 id="t23-title"></h2>
+        <div class="segmented" id="t23-toggle" role="group" aria-label="Table view"></div>
+      </div>
+      <div id="t23"></div>
+      <p class="rt-note" data-md="explore_table2_note"></p>
+
+      <h2 data-text="table4_title"></h2>
+      <div data-table="table4"></div>
+      <p class="rt-note" data-md="explore_table4_note"></p>
+
+      <h2 data-text="live_title"></h2>
+      <p data-md="live_intro"></p>
+      <div class="filters" id="live-controls">
+        <label>Income year <select id="l-year"></select></label>
+        <label>Sample <select id="l-sample"></select></label>
+        <label>Test change since <select id="l-compare"></select></label>
+        <div class="chips" id="l-options" role="group" aria-label="Controls and exclusions"></div>
+      </div>
+      <div class="live-grid">
+        <div>
+          <div id="live-table"></div>
+          <p class="rt-note" data-md="live_note"></p>
+        </div>
+        <div>
+          <div class="chart chart-scatter" id="live-chart"></div>
+          <p class="fit" id="live-fit"></p>
+          <p class="caption" data-md="live_chart_note"></p>
+        </div>
+      </div>
+
+      <h2>Country data</h2>
+      <p data-md="explore_data_intro"></p>
+      <div class="filters" id="data-filters">
+        <label>Source <select id="f-source"><option value="">All</option></select></label>
+        <label>Sample <select id="f-sample">
+          <option value="">All</option>
+          <option value="1">AJR base sample</option>
+          <option value="0">Not in the base sample</option>
+        </select></label>
+        <label class="grow">Search <input id="f-search" type="search" placeholder="Country or code"></label>
+        <button type="button" id="f-download" class="button">Download CSV</button>
+      </div>
+      <div class="data-wrap"><table class="data" id="data-table"></table></div>
+      <p class="caption" id="data-count"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-site="authors"></p>
+      <p data-md="sources"></p>
+      <p class="links" id="links"></p>
+    </div>
+  </footer>
+</body>
+</html>

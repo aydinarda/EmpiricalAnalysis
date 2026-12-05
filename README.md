@@ -1,5 +1,7 @@
 # Replication and Extension of Acemoglu, Johnson & Robinson (2001)
 
+> This repository continues [aida575/AJR-2001-replication](https://github.com/aida575/AJR-2001-replication), where the replication (R) and the extension (Python, Section 5) were developed. The full commit history is preserved.
+
 Paper: Acemoglu, D., Johnson, S. & Robinson, J. A. (2001), "The Colonial Origins of Comparative Development: An Empirical Investigation", *American Economic Review* 91(5), 1369-1401.
 Replication package of the authors: https://economics.mit.edu/people/faculty/daron-acemoglu/data-archive
 
@@ -7,6 +9,7 @@ This repository contains two parts:
 
 - **Replication (R):** `replication.R` replicates Figure 1 (reduced form), Figure 3 (first stage) and Table 4 (IV regressions of log GDP per capita, Panels A-C, columns 1-9). Output goes to `output/`.
 - **Extension (Python):** `AJR_section5_results.ipynb` re-estimates the baseline 2SLS with income measured in other years and in an extended sample (Section 5 of the report). Output goes to `results/` and `figures/section5/`. See [Extension](#extension-section-5) below.
+- **Website:** `web/` presents the results, with a world map of settler mortality, as a static site (GitHub Pages) and as a Streamlit app. See [Website](#website) below.
 
 ## Data
 The original datasets are available from the MIT Data Archive (https://economics.mit.edu/people/faculty/daron-acemoglu/data-archive) of Daron Acemoglu.
@@ -28,7 +31,8 @@ AJR-2001-replication/
 │   └── source/                    # Extension input data (included; see data/source/README.md)
 ├── output/                        # Replication output (automatically created)
 ├── results/                       # Extension tables (created by the notebook)
-└── figures/section5/              # Extension figure (created by the notebook)
+├── figures/section5/              # Extension figure (created by the notebook)
+└── web/                           # Website (see Website below)
 ```
 
 `replication.R` generates the following files in the `output/` folder:
@@ -73,6 +77,8 @@ The figures are reconstructed using the available data and the information repor
 **Output:**
 - `results/table2.csv`, `results/table2.tex`: estimates by year and sample (Section 5 table and Appendix).
 - `results/change_tests.csv`: tests of change in β (Appendix).
+- `results/countries.csv`: settler mortality by country (AJR data and the seven imputed countries), used by the website map and figures.
+- `results/estimation_sample.csv`, `results/t_critical.csv`: estimation sample (samples A–C, income in every year) and 5% critical values of the t distribution, used by the website's live regression.
 - `figures/section5/beta_by_year.png`: coefficient by year.
 
 **How to run** (Python 3.9.6, `numpy` 2.0.2, `pandas` 2.3.3, `scipy` 1.13.1, `matplotlib` 3.9.4; takes a few seconds):
@@ -81,3 +87,18 @@ pip install numpy pandas scipy matplotlib nbconvert ipykernel
 python3 -m nbconvert --to notebook --execute --inplace AJR_section5_results.ipynb
 ```
 Alternatively, open the notebook and choose **Run All**.
+
+## Website
+
+`web/` holds two versions of the same site: Home, Map (settler mortality), Main Results of the Paper and Explore Yourself & Our Extension.
+
+- `web/build_data.py` reads `output/`, `results/` and `web/shared/` (texts, colors, map layers) and writes the data of both apps. It uses only the Python standard library and checks that the live estimator (`web/streamlit_app/estimator.py`) reproduces every number of Tables 2–4 and the slopes of Figures 1–2.
+- Live regression ("Explore Yourself"): 2SLS for any income year, sample and control, estimated in the browser (`web/pages/assets/estimator.js`) or by Streamlit with the notebook's formulas. `node web/tests/check_estimator.js` checks that the JavaScript and Python versions agree.
+- `web/pages/`: static site for GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main` (one-time setup: Settings → Pages → Source: GitHub Actions).
+- `web/streamlit_app/`: Streamlit app (Streamlit Community Cloud: main file `web/streamlit_app/app.py`, requirements in the same folder). It only reads precomputed files.
+
+```
+python3 web/build_data.py                                  # after re-running the R script or the notebook
+python3 -m http.server 8000 -d web/pages                   # static site: http://localhost:8000
+python3 -m streamlit run web/streamlit_app/app.py          # Streamlit: http://localhost:8501
+```
