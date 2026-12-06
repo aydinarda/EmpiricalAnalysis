@@ -143,7 +143,7 @@ function mapFigure(p) {
       colorbar: {
         title: { text: `${v.label}, ${v.unit}${v.scale === "log" ? " (log scale)" : ""}`, side: "right", font: { size: 12 } },
         tickvals: v.ticks.map(tr), ticktext: v.ticks.map((t) => fmt(t, ",.0f")),
-        thickness: 12, len: 0.7, outlinewidth: 0, tickfont: { color: p.ink2 }, x: 1.0,
+        thickness: 12, len: 0.76, outlinewidth: 0, tickfont: { color: p.ink2 }, x: 0.94, xpad: 8,
       },
     },
   });
