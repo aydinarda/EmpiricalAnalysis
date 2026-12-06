@@ -401,6 +401,213 @@ function renderT23() {
   $$("#t23-toggle button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === S.t23)));
 }
 
+// ------------------------------------------------------------------ interactive enhancements for Tables 2 & 4
+const T_STATE = {
+  table2: { view: "all", detail: null },
+  table4: { group: "all", onlySig: false, detail: null },
+};
+
+function ensureTableChrome(key, tableEl, controlsHtml) {
+  const wrap = tableEl.closest(".rt-wrap") || tableEl;
+  let ctrl = wrap.previousElementSibling;
+  if (!ctrl || !ctrl.classList.contains("rt-toolbar")) {
+    ctrl = document.createElement("div");
+    ctrl.className = "rt-toolbar";
+    ctrl.innerHTML = controlsHtml;
+    wrap.parentNode.insertBefore(ctrl, wrap);
+  }
+  let bar = wrap.nextElementSibling;
+  if (!bar || !bar.classList.contains("rt-detail")) {
+    bar = document.createElement("div");
+    bar.className = "rt-detail";
+    bar.setAttribute("aria-live", "polite");
+    bar.textContent = "Hover over or click a cell to inspect estimates, standard errors, and hypothesis tests.";
+    wrap.parentNode.insertBefore(bar, wrap.nextSibling);
+  }
+  return { ctrl, bar };
+}
+
+function parseNum(txt) {
+  const clean = (txt || "").replace(/[−–—−]/g, "-").replace(/[*†\s()[\]]/g, "").replace(/,/g, "");
+  const n = Number(clean);
+  return Number.isFinite(n) && clean !== "" ? n : null;
+}
+
+function bindTable2(el) {
+  const st = T_STATE.table2;
+  const { ctrl, bar } = ensureTableChrome(
+    "table2",
+    el,
+    `<div class="rt-pills" role="group" aria-label="Table 2 view">
+      <button type="button" class="chip" data-v="all" aria-pressed="true">All rows</button>
+      <button type="button" class="chip" data-v="coef" aria-pressed="false">2SLS &amp; t(β = 0.94)</button>
+      <button type="button" class="chip" data-v="post" aria-pressed="false">Highlight post-crisis (†)</button>
+    </div>`
+  );
+
+  $$(".chip", ctrl).forEach((btn) => {
+    btn.onclick = () => {
+      st.view = btn.dataset.v;
+      $$(".chip", ctrl).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      applyTable2View(el, st.view);
+    };
+  });
+
+  const table = $("table.rt", el);
+  if (!table) return;
+  const headers = $$("thead tr:nth-child(2) th, thead tr:first-child th", table).map((th) => th.textContent.trim());
+
+  $$("tbody td", table).forEach((td) => {
+    const tr = td.parentElement;
+    if (tr.classList.contains("panel-title")) return;
+    const idx = [...tr.children].indexOf(td);
+    const colLabel = headers[idx] || `Column ${idx}`;
+    const rowLabel = ($("th", tr)?.textContent || "").trim() || (tr.previousElementSibling?.querySelector("th")?.textContent || "").trim() || "Estimate";
+    const val = parseNum(td.textContent);
+    const crit = S.site?.beta_chart?.critical_value ?? 2.0;
+    const ref = S.site?.beta_chart?.reference ?? 0.94;
+
+    const show = () => {
+      $$("td.is-selected, th.is-selected", table).forEach((x) => x.classList.remove("is-selected"));
+      td.classList.add("is-selected");
+      const raw = td.textContent.trim();
+      if (!raw) {
+        bar.innerHTML = `<strong>${esc(rowLabel)}</strong> (${esc(colLabel)}): not reported in this specification.`;
+        return;
+      }
+      let extra = "";
+      if (val !== null && rowLabel.toLowerCase().includes("expropriation")) {
+        const t094 = (val - ref) / 0.16;
+        extra = ` · Ref. β = ${fmt(ref, ".2f")} (approx. |t| vs 0.94: ${val === ref ? "0.00" : "check row below"}, crit. ±${fmt(crit, ".2f")})`;
+      } else if (val !== null && rowLabel.toLowerCase().includes("h₀")) {
+        const sig = Math.abs(val) > crit ? `significant at 5% (|t| > ${fmt(crit, ".2f")})` : `not significant at 5% (|t| ≤ ${fmt(crit, ".2f")})`;
+        extra = ` · ${sig}`;
+      }
+      bar.innerHTML = `<strong>${esc(rowLabel)}</strong> · <em>${esc(colLabel)}</em>: <strong>${esc(raw)}</strong>${extra}`;
+    };
+
+    td.addEventListener("mouseenter", show);
+    td.addEventListener("click", show);
+  });
+
+  applyTable2View(el, st.view);
+}
+
+function applyTable2View(el, view) {
+  const table = $("table.rt", el);
+  if (!table) return;
+  const postCols = new Set();
+  $$("thead tr", table).forEach((tr) => {
+    [...tr.children].forEach((th, i) => {
+      if (th.textContent.includes("†")) postCols.add(i);
+    });
+  });
+
+  $$("tbody tr", table).forEach((tr) => {
+    if (tr.classList.contains("panel-title")) { tr.hidden = false; return; }
+    const label = ($("th", tr)?.textContent || "").toLowerCase();
+    const isSe = tr.classList.contains("se");
+    const keepCoefOnly = view !== "coef" || (!isSe && (label.includes("expropriation") || label.includes("oil") || label.includes("h₀") || label === ""));
+    tr.hidden = !keepCoefOnly;
+
+    [...tr.children].forEach((cell, i) => {
+      if (i === 0) return;
+      cell.classList.toggle("dim-col", view === "post" && postCols.size > 0 && !postCols.has(i));
+    });
+  });
+}
+
+function bindTable4(el) {
+  const st = T_STATE.table4;
+  const { ctrl, bar } = ensureTableChrome(
+    "table4",
+    el,
+    `<div class="rt-pills" role="group" aria-label="Table 4 window filter">
+      <button type="button" class="chip" data-g="all" aria-pressed="true">All windows</button>
+      <button type="button" class="chip" data-g="long" aria-pressed="false">Long run</button>
+      <button type="button" class="chip" data-g="crisis" aria-pressed="false">Crisis windows</button>
+    </div>
+    <label class="rt-check"><input type="checkbox" id="t4-only-sig"> Highlight rejected (|t| &gt; 2.00)</label>`
+  );
+
+  $$(".chip", ctrl).forEach((btn) => {
+    btn.onclick = () => {
+      st.group = btn.dataset.g;
+      $$(".chip", ctrl).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      applyTable4View(el);
+    };
+  });
+
+  const chk = $("#t4-only-sig", ctrl);
+  if (chk) {
+    chk.onchange = () => {
+      st.onlySig = chk.checked;
+      applyTable4View(el);
+    };
+  }
+
+  const table = $("table.rt", el);
+  if (!table) return;
+  const colHeaders = $$("thead tr:last-child th", table).map((th) => th.textContent.trim());
+
+  $$("tbody td", table).forEach((td) => {
+    const tr = td.parentElement;
+    if (tr.classList.contains("panel-title")) return;
+    const idx = [...tr.children].indexOf(td);
+    const win = colHeaders[idx] || `Window ${idx}`;
+    const rowLabel = ($("th", tr)?.textContent || "").trim() || (tr.previousElementSibling?.querySelector("th")?.textContent || "").trim() || "Δβ";
+    const numVal = parseNum(td.textContent);
+    const isRej = td.classList.contains("reject");
+
+    const show = () => {
+      $$("td.is-selected, th.is-selected", table).forEach((x) => x.classList.remove("is-selected"));
+      td.classList.add("is-selected");
+      const dir = numVal === null ? "" : numVal > 0 ? " (positive change)" : numVal < 0 ? " (negative change)" : " (zero)";
+      const sig = isRej ? " · H₀: Δβ = 0 rejected at 5%" : " · not rejected at 5%";
+      bar.innerHTML = `<strong>${esc(rowLabel)}</strong> · <em>${esc(win)}</em>: <strong>${esc(td.textContent.trim())}</strong>${dir}${sig}`;
+    };
+
+    td.addEventListener("mouseenter", show);
+    td.addEventListener("click", show);
+  });
+
+  applyTable4View(el);
+}
+
+function applyTable4View(el) {
+  const st = T_STATE.table4;
+  const table = $("table.rt", el);
+  if (!table) return;
+  const colHeaders = $$("thead tr:last-child th", table).map((th) => th.textContent.trim());
+
+  const matchCol = (idx) => {
+    if (idx === 0 || st.group === "all") return true;
+    const h = (colHeaders[idx] || "").toLowerCase();
+    const isLong = h.includes("1970") || h.includes("1995–2025") || h.includes("1995-2025");
+    return st.group === "long" ? isLong : !isLong;
+  };
+
+  $$("thead tr, tbody tr", table).forEach((tr) => {
+    if (tr.classList.contains("panel-title")) return;
+    [...tr.children].forEach((cell, idx) => {
+      if (idx === 0) return;
+      cell.classList.toggle("dim-col", !matchCol(idx));
+    });
+  });
+
+  $$("tbody tr", table).forEach((tr) => {
+    if (tr.classList.contains("panel-title")) return;
+    const hasSig = !!tr.querySelector("td.reject");
+    tr.classList.toggle("dim-row", st.onlySig && !hasSig);
+  });
+}
+
+function enhanceTables() {
+  const t2 = $('[data-table="table2"]');
+  const t4 = $('[data-table="table4"]');
+  if (t2) bindTable2(t2);
+  if (t4) bindTable4(t4);
+}
 // ------------------------------------------------------------------ country data table
 const isNum = (c) => c.format && c.format !== "yesno";
 
