@@ -82,6 +82,7 @@
       {"column": "donor_distance_km", "label": "Distance between capitals (km)", "format": ",.0f"},
       {"column": "avexpr", "label": "Protection against expropriation", "format": ".2f"},
       {"column": "logpgp95", "label": "Log GDP per capita, 1995", "format": ".2f"}
+      {"column": "log_settler_mortality", "label": "Log mortality", "format": ".2f"}
     ]
   },
 
