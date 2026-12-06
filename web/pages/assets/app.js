@@ -128,9 +128,13 @@ function mapFigure(p) {
   const layout = Object.assign(baseLayout(p), {
     margin: { l: 0, r: 0, t: 8, b: 0 },
     geo: {
-      projection: { type: "natural earth" }, resolution: 50, lataxis: { range: [-57, 84] },
+      projection: { type: "natural earth", scale: 1.12 },
+      resolution: 50,
+      lonaxis: { range: [-135, 155] },
+      lataxis: { range: [-55, 76] },
       showframe: false, showcoastlines: false, showocean: false, showlakes: false,
-      showland: true, landcolor: p.nodata, showcountries: true, countrycolor: p.surface, countrywidth: 0.5,
+      showland: true, landcolor: p.nodata, showcountries: true,
+      countrycolor: p.plane, countrywidth: 0.6,
       bgcolor: "rgba(0,0,0,0)",
     },
     coloraxis: {
