@@ -181,7 +181,7 @@ function renderMap() {
   Plotly.react(el, f.data, f.layout, PLOT_CONFIG);
 }
 
-// ------------------------------------------------------------------ beta by year
+
 function betaFigure(p) {
   const B = S.beta, cfg = S.site.beta_chart, crit = cfg.critical_value, n = cfg.panels.length;
   const shapes = ["circle", "diamond", "square"];
