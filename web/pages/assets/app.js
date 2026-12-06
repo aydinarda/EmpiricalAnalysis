@@ -579,7 +579,6 @@ function applyTable4View(el) {
   const table = $("table.rt", el);
   if (!table) return;
 
-  // Spaltenindizes (1..N) den Gruppen "long" und "crisis" zuordnen
   const colGroup = new Map();
   const topCells = $$("thead tr:first-child th, thead tr:first-child td", table);
   let colIdx = 0;
@@ -596,7 +595,6 @@ function applyTable4View(el) {
     }
   });
 
-  // Fallback, falls keine Gruppen-Header gefunden wurden
   if (colGroup.size === 0) {
     const headers = $$("thead tr:last-child th", table).map((th) => th.textContent.trim().toLowerCase());
     headers.forEach((h, idx) => {
@@ -606,23 +604,15 @@ function applyTable4View(el) {
     });
   }
 
-  const matchesGroup = (idx) => {
-    if (idx === 0 || st.group === "all") return true;
-    return colGroup.get(idx) === st.group;
-  };
-
   $$("thead tr, tbody tr", table).forEach((tr) => {
     if (tr.classList.contains("panel-title")) return;
-    [...tr.children].forEach((cell, idx) => {
-      if (idx === 0) return;
-      cell.classList.toggle("dim-col", !matchesGroup(idx));
-    });
-  });
-
-  $$("tbody tr", table).forEach((tr) => {
-    if (tr.classList.contains("panel-title")) return;
     const hasSig = !!tr.querySelector("td.reject");
-    tr.classList.toggle("dim-row", st.onlySig && !hasSig);
+    const rowDim = st.onlySig && !hasSig;
+
+    [...tr.children].forEach((cell, idx) => {
+      const colDim = idx > 0 && st.group !== "all" && colGroup.get(idx) !== st.group;
+      cell.classList.toggle("is-dimmed", colDim || rowDim);
+    });
   });
 }
 
