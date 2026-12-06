@@ -184,21 +184,30 @@ function renderMap() {
 // ------------------------------------------------------------------ beta by year
 function betaFigure(p) {
   const B = S.beta, cfg = S.site.beta_chart, crit = cfg.critical_value, n = cfg.panels.length;
+  const shapes = ["circle", "diamond", "square"];
   const yearLabel = (y) => (B.post_crisis.includes(y) ? `${y}†` : String(y));
   const data = cfg.panels.map((pn, i) => {
     const d = B.panels[pn.key];
     const off = (i - (n - 1) / 2) * cfg.dodge;
-    const text = B.years.map((y, j) =>
-      `<b>${esc(pn.label)}</b><br>Income year: ${yearLabel(y)}<br>` +
-      `β = ${fmt(d.b[j], ".2f")} (se ${fmt(d.se[j], ".2f")})<br>` +
-      `95% CI: [${fmt(d.b[j] - crit * d.se[j], ".2f")}, ${fmt(d.b[j] + crit * d.se[j], ".2f")}]<br>` +
-      `t for H₀: β = ${fmt(cfg.reference, ".2f")}: ${fmt(d.t094[j], ".2f")}<br>N = ${d.N}, first-stage F = ${fmt(d.F, ".1f")}`);
+    const text = B.years.map((y, j) => {
+      const tRef = d.t094[j];
+      const rejRef = Math.abs(tRef) > crit ? "rejected at 5%" : "not rejected at 5%";
+      return `<b>${esc(pn.label)}</b><br>Income year: ${yearLabel(y)}<br>` +
+        `β = ${fmt(d.b[j], ".2f")} (se ${fmt(d.se[j], ".2f")})<br>` +
+        `95% CI: [${fmt(d.b[j] - crit * d.se[j], ".2f")}, ${fmt(d.b[j] + crit * d.se[j], ".2f")}]<br>` +
+        `t for H₀: β = ${fmt(cfg.reference, ".2f")}: ${fmt(tRef, ".2f")} (${rejRef})<br>` +
+        `N = ${d.N}, first-stage F = ${fmt(d.F, ".1f")}`;
+    });
     return {
       type: "scatter", mode: "lines+markers", name: pn.label,
       x: B.years.map((y) => y + off), y: d.b, text, hovertemplate: "%{text}<extra></extra>",
       error_y: { type: "data", array: d.se.map((s) => crit * s), color: p.series[i], thickness: 1.5, width: 0 },
       line: { color: p.series[i], width: 2 },
-      marker: { color: p.series[i], size: 9, line: { color: p.surface, width: 2 } },
+      marker: {
+        symbol: shapes[i % shapes.length],
+        color: p.series[i], size: 8, opacity: 0.92,
+        line: { color: p.surface, width: 1.5 },
+      },
     };
   });
   const layout = Object.assign(baseLayout(p), {
