@@ -19,10 +19,137 @@ table.rt tr.foot td, table.rt tr.foot th { border-top: 1px solid currentColor; }
 table.rt td.reject { font-weight: 700; }
 table.rt sup { font-size: 0.7em; }
 p.rt-note { font-size: 0.8rem; opacity: 0.8; margin: 0.35rem 0 1.25rem; line-height: 1.45; }
+
 /* live regression table (3 columns) */
 table.rt.rt-live { min-width: 0; }
 table.rt.rt-live td { min-width: 6.5rem; }
 table.rt.rt-live thead th { white-space: normal; vertical-align: bottom; }
+
+/* Interactive controls for Table 1 */
+.table1-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.8rem;
+  border: 1px solid #dbe3ec;
+  border-radius: 0.75rem;
+  background: #f7f9fc;
+}
+
+.table1-tools__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.table1-tools button {
+  min-height: 2.25rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #b9c6d4;
+  border-radius: 0.5rem;
+  color: #243447;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table1-tools button:hover {
+  border-color: #3578c8;
+  background: #eef5fd;
+}
+
+.table1-tools button:focus-visible,
+[data-table="table1"] .rt thead tr:last-child th:focus-visible {
+  outline: 3px solid rgba(53, 120, 200, 0.32);
+  outline-offset: 2px;
+}
+
+.table1-tools button.is-active,
+.table1-tools button[aria-pressed="true"] {
+  border-color: #245f9e;
+  color: #fff;
+  background: #245f9e;
+}
+
+.table1-tools__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+
+.table1-tools__check input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #245f9e;
+}
+
+.table1-tools__status {
+  flex-basis: 100%;
+  min-height: 1.25rem;
+  margin: 0;
+  color: #536273;
+  font-size: 0.875rem;
+}
+
+[data-table="table1"] .rt.hide-standard-errors tr.se {
+  display: none;
+}
+
+/* The numbered headings can be clicked to focus one model column. */
+[data-table="table1"] .rt thead tr:last-child th:not(:first-child) {
+  cursor: pointer;
+  user-select: none;
+}
+
+[data-table="table1"] .rt.has-column-focus tbody tr:not(.panel-title) > *,
+[data-table="table1"] .rt.has-column-focus thead tr:last-child > * {
+  opacity: 0.3;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+[data-table="table1"] .rt.has-column-focus tbody tr > .column-focus,
+[data-table="table1"] .rt.has-column-focus thead tr:last-child > .column-focus,
+[data-table="table1"] .rt.has-column-focus tbody tr > th:first-child,
+[data-table="table1"] .rt.has-column-focus thead tr:last-child > th:first-child {
+  opacity: 1;
+}
+
+[data-table="table1"] .rt .column-focus {
+  background: #eef5fd;
+}
+
+/* Used by “Compare with AJR”. */
+[data-table="table1"] .rt .ajr-difference {
+  color: inherit;
+  background: #eef5fb;
+  box-shadow: inset 0 -2px 0 #8aabc7;
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .table1-tools {
+    align-items: stretch;
+  }
+
+  .table1-tools__group {
+    width: 100%;
+  }
+
+  .table1-tools__group button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-table="table1"] .rt.has-column-focus tbody tr > *,
+  [data-table="table1"] .rt.has-column-focus thead tr:last-child > * {
+    transition: none;
+  }
+}
 
 /* Interactive controls & detail bar for Tables 2 & 4 */
 .rt-toolbar {
