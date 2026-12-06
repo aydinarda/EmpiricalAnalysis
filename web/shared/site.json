@@ -63,7 +63,7 @@
       "surface": "#191919", "plane": "#0b0b0b", "ink": "#efefef", "ink2": "#9c9c9c",
       "grid": "#303030", "axis": "#474747", "border": "rgba(255,255,255,0.10)", "nodata": "#383838",
       "series": ["#338ced", "#e76624", "#00a888"],
-      "sequential": ["#1b263b", "#1d4e68", "#1f7a8c", "#4ea89b", "#90be6d", "#f9c74f", "#f9844a"]
+      "sequential": ["#0d253f", "#144552", "#1b6ca8", "#38a3a5", "#80ed99", "#f4d35e", "#ee6c4d"]
     }
   },
 
