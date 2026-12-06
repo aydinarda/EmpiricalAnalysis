@@ -121,4 +121,194 @@
     </div>
   </footer>
 </body>
+<script>
+  (() => {
+    const host = document.querySelector('[data-table="table1"]');
+    if (!host) return;
+
+    function initialiseTable1() {
+      const table = host.querySelector('table.rt');
+      if (!table || table.dataset.interactive === 'true') return false;
+      table.dataset.interactive = 'true';
+
+      const tools = document.createElement('div');
+      tools.className = 'table1-tools';
+      tools.setAttribute('aria-label', 'Table 1 controls');
+      tools.innerHTML = `
+        <div class="table1-tools__group" role="group" aria-label="Select panel">
+          <button type="button" class="is-active" data-panel="all" aria-pressed="true">All panels</button>
+          <button type="button" data-panel="2sls" aria-pressed="false">2SLS</button>
+          <button type="button" data-panel="first-stage" aria-pressed="false">First stage</button>
+          <button type="button" data-panel="ols" aria-pressed="false">OLS</button>
+        </div>
+        <label class="table1-tools__check">
+          <input type="checkbox" data-action="standard-errors" checked>
+          Show standard errors
+        </label>
+        <button type="button" data-action="compare" aria-pressed="false">Compare with AJR</button>
+        <button type="button" data-action="reset-column" hidden>Reset column</button>
+        <p class="table1-tools__status" aria-live="polite">
+          Select a numbered column to focus on one specification.
+        </p>
+      `;
+      host.before(tools);
+
+      const status = tools.querySelector('.table1-tools__status');
+      const resetColumnButton = tools.querySelector('[data-action="reset-column"]');
+
+      function panelKey(tbody) {
+        const title = tbody.querySelector('.panel-title')?.textContent || '';
+        if (title.includes('Panel A')) return '2sls';
+        if (title.includes('Panel B')) return 'first-stage';
+        if (title.includes('Panel C')) return 'ols';
+        return 'footer';
+      }
+
+      tools.querySelectorAll('[data-panel]').forEach(button => {
+        button.addEventListener('click', () => {
+          const selected = button.dataset.panel;
+
+          tools.querySelectorAll('[data-panel]').forEach(item => {
+            const active = item === button;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-pressed', String(active));
+          });
+
+          Array.from(table.tBodies).forEach(tbody => {
+            const key = panelKey(tbody);
+            tbody.hidden = key !== 'footer' && selected !== 'all' && key !== selected;
+          });
+
+          status.textContent = selected === 'all'
+            ? 'Showing all panels.'
+            : `Showing ${button.textContent.trim()} only.`;
+        });
+      });
+
+      tools.querySelector('[data-action="standard-errors"]').addEventListener('change', event => {
+        table.classList.toggle('hide-standard-errors', !event.target.checked);
+        status.textContent = event.target.checked
+          ? 'Standard errors are shown.'
+          : 'Standard errors are hidden.';
+      });
+
+      function clearColumnFocus() {
+        table.classList.remove('has-column-focus');
+        table.querySelectorAll('.column-focus').forEach(cell => {
+          cell.classList.remove('column-focus');
+        });
+        resetColumnButton.hidden = true;
+        status.textContent = 'Column focus cleared.';
+      }
+
+      function focusColumn(columnIndex, label) {
+        table.querySelectorAll('.column-focus').forEach(cell => {
+          cell.classList.remove('column-focus');
+        });
+
+        table.querySelectorAll('tr').forEach(row => {
+          Array.from(row.cells).forEach(cell => {
+            if (cell.cellIndex === columnIndex && cell.colSpan === 1) {
+              cell.classList.add('column-focus');
+            }
+          });
+        });
+
+        table.classList.add('has-column-focus');
+        resetColumnButton.hidden = false;
+        status.textContent = `Specification ${label} is highlighted.`;
+      }
+
+      const numberedHeaders = Array.from(table.querySelectorAll('thead tr:last-child th'))
+        .filter(cell => /^\(\d+\)$/.test(cell.textContent.trim()));
+
+      numberedHeaders.forEach(header => {
+        header.tabIndex = 0;
+        header.title = 'Highlight this specification';
+
+        const activate = () => {
+          if (header.classList.contains('column-focus')) {
+            clearColumnFocus();
+          } else {
+            focusColumn(header.cellIndex, header.textContent.trim());
+          }
+        };
+
+        header.addEventListener('click', activate);
+        header.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            activate();
+          }
+        });
+      });
+
+      resetColumnButton.addEventListener('click', clearColumnFocus);
+
+      const compareButton = tools.querySelector('[data-action="compare"]');
+      const replicationRow = Array.from(table.tBodies[0]?.rows || []).find(row =>
+        row.querySelector('th')?.textContent.trim() === 'Protection against expropriation'
+      );
+      const publishedRow = table.querySelector('tr.published');
+
+      function numericValue(text) {
+        const cleaned = text.replace(/−/g, '-').replace(/[^0-9.+-]/g, '');
+        return cleaned === '' ? NaN : Number(cleaned);
+      }
+
+      compareButton.addEventListener('click', () => {
+        const turnOn = compareButton.getAttribute('aria-pressed') !== 'true';
+        compareButton.setAttribute('aria-pressed', String(turnOn));
+
+        table.querySelectorAll('.ajr-difference').forEach(cell => {
+          cell.classList.remove('ajr-difference');
+          cell.removeAttribute('data-ajr-comparison');
+        });
+
+        if (!turnOn || !replicationRow || !publishedRow) {
+          status.textContent = turnOn
+            ? 'The comparison rows could not be found.'
+            : 'AJR comparison cleared.';
+          return;
+        }
+
+        let differences = 0;
+        for (let index = 1; index < replicationRow.cells.length; index += 1) {
+          const replicated = numericValue(replicationRow.cells[index].textContent);
+          const published = numericValue(publishedRow.cells[index].textContent);
+
+          if (Number.isFinite(replicated) && Number.isFinite(published) &&
+              Math.abs(replicated - published) > 0.000001) {
+            differences += 1;
+            const description = `Replication: ${replicated.toFixed(2)}; AJR: ${published.toFixed(2)}`;
+            [replicationRow.cells[index], publishedRow.cells[index]].forEach(cell => {
+              cell.classList.add('ajr-difference');
+              cell.dataset.ajrComparison = description;
+              cell.title = description;
+            });
+          }
+        }
+
+        status.textContent = differences === 1
+          ? '1 coefficient differs from the published AJR value.'
+          : `${differences} coefficients differ from the published AJR values.`;
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && table.classList.contains('has-column-focus')) {
+          clearColumnFocus();
+        }
+      });
+
+      return true;
+    }
+
+    if (!initialiseTable1()) {
+      const observer = new MutationObserver(() => {
+        if (initialiseTable1()) observer.disconnect();
+      });
+      observer.observe(host, { childList: true, subtree: true });
+    }
+  })();
+</script>
 </html>
