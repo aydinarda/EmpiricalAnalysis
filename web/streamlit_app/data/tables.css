@@ -23,3 +23,64 @@ p.rt-note { font-size: 0.8rem; opacity: 0.8; margin: 0.35rem 0 1.25rem; line-hei
 table.rt.rt-live { min-width: 0; }
 table.rt.rt-live td { min-width: 6.5rem; }
 table.rt.rt-live thead th { white-space: normal; vertical-align: bottom; }
+
+/* Interactive controls & detail bar for Tables 2 & 4 */
+.rt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.rt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--ink2, inherit);
+  cursor: pointer;
+}
+
+.rt-detail {
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  background: var(--plane, rgba(128, 128, 128, 0.08));
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  color: var(--ink2, inherit);
+  font-size: 0.875rem;
+}
+
+.rt-detail strong {
+  color: var(--ink, inherit);
+}
+
+table.rt td.is-selected {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent, currentColor) 12%, transparent);
+}
+
+table.rt .dim-col {
+  opacity: 0.32;
+  transition: opacity 0.15s ease;
+}
+
+table.rt tr.dim-row {
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+table.rt th.is-dimmed,
+table.rt td.is-dimmed {
+  opacity: 0.18 !important;
+  transition: opacity 0.15s ease;
+}

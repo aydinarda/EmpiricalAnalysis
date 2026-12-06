@@ -78,3 +78,9 @@ table.rt tr.dim-row {
   opacity: 0.35;
   transition: opacity 0.15s ease;
 }
+
+table.rt th.is-dimmed,
+table.rt td.is-dimmed {
+  opacity: 0.18 !important;
+  transition: opacity 0.15s ease;
+}

@@ -578,27 +578,41 @@ function applyTable4View(el) {
   const st = T_STATE.table4;
   const table = $("table.rt", el);
   if (!table) return;
-  const colHeaders = $$("thead tr:last-child th", table).map((th) => th.textContent.trim());
 
-  const matchCol = (idx) => {
-    if (idx === 0 || st.group === "all") return true;
-    const h = (colHeaders[idx] || "").toLowerCase();
-    const isLong = h.includes("1970") || h.includes("1995–2025") || h.includes("1995-2025");
-    return st.group === "long" ? isLong : !isLong;
-  };
+  const colGroup = new Map();
+  const topCells = $$("thead tr:first-child th, thead tr:first-child td", table);
+  let colIdx = 0;
+
+  topCells.forEach((cell) => {
+    const span = Number(cell.getAttribute("colspan")) || 1;
+    const txt = cell.textContent.trim().toLowerCase();
+    for (let k = 0; k < span; k++) {
+      if (colIdx > 0) {
+        if (txt.includes("long")) colGroup.set(colIdx, "long");
+        else if (txt.includes("crisis")) colGroup.set(colIdx, "crisis");
+      }
+      colIdx++;
+    }
+  });
+
+  if (colGroup.size === 0) {
+    const headers = $$("thead tr:last-child th", table).map((th) => th.textContent.trim().toLowerCase());
+    headers.forEach((h, idx) => {
+      if (idx === 0) return;
+      const norm = h.replace(/[−–—-]/g, "-");
+      colGroup.set(idx, norm.includes("1970") || norm.includes("1995-2025") ? "long" : "crisis");
+    });
+  }
 
   $$("thead tr, tbody tr", table).forEach((tr) => {
     if (tr.classList.contains("panel-title")) return;
-    [...tr.children].forEach((cell, idx) => {
-      if (idx === 0) return;
-      cell.classList.toggle("dim-col", !matchCol(idx));
-    });
-  });
-
-  $$("tbody tr", table).forEach((tr) => {
-    if (tr.classList.contains("panel-title")) return;
     const hasSig = !!tr.querySelector("td.reject");
-    tr.classList.toggle("dim-row", st.onlySig && !hasSig);
+    const rowDim = st.onlySig && !hasSig;
+
+    [...tr.children].forEach((cell, idx) => {
+      const colDim = idx > 0 && st.group !== "all" && colGroup.get(idx) !== st.group;
+      cell.classList.toggle("is-dimmed", colDim || rowDim);
+    });
   });
 }
 
