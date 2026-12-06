@@ -86,7 +86,7 @@
     ]
   },
 
-  "beta_chart": {
+"beta_chart": {
     "panels": [
       {"key": "A. Base sample", "label": "A. AJR base sample"},
       {"key": "B. Base + Middle East", "label": "B. + 7 Middle Eastern countries"},
@@ -94,7 +94,7 @@
     ],
     "reference": 0.94,
     "critical_value": 2.0,
-    "dodge": 0.9
+    "dodge": 1.15
   },
 
   "live": {
