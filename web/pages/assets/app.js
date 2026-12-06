@@ -683,6 +683,7 @@ async function main() {
   buildTableToggle();
   buildLive();
   buildDataTable();
+  enhanceTables();
   route();
   darkMQ.addEventListener("change", () => { applyPalette(); renderCharts(currentTab()); });
 }
