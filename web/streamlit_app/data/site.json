@@ -100,13 +100,13 @@
     "#00a888"
    ],
    "sequential": [
-    "#0e3d7e",
-    "#1757ac",
-    "#2370cd",
-    "#338ced",
-    "#6aabf1",
-    "#9dc8f7",
-    "#cce3fd"
+    "#0d253f",
+    "#144552",
+    "#1b6ca8",
+    "#38a3a5",
+    "#80ed99",
+    "#f4d35e",
+    "#ee6c4d"
    ]
   }
  },
@@ -169,6 +169,11 @@
     "column": "logpgp95",
     "label": "Log GDP per capita, 1995",
     "format": ".2f"
+   },
+   {
+    "column": "log_settler_mortality",
+    "label": "Log mortality",
+    "format": ".2f"
    }
   ]
  },
@@ -189,7 +194,7 @@
   ],
   "reference": 0.94,
   "critical_value": 2.0,
-  "dodge": 0.9
+  "dodge": 1.15
  },
  "live": {
   "ajr_year_label": "AJR data, 1995",
