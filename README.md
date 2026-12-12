@@ -95,7 +95,8 @@ Alternatively, open the notebook and choose **Run All**.
 - `web/build_data.py` reads `output/`, `results/` and `web/shared/` (texts, colors, map layers) and writes the data of both apps. It uses only the Python standard library and checks that the live estimator (`web/streamlit_app/estimator.py`) reproduces every number of Tables 2–4 and the slopes of Figures 1–2.
 - Live regression ("Explore Yourself"): 2SLS for any income year, sample and control, estimated in the browser (`web/pages/assets/estimator.js`) or by Streamlit with the notebook's formulas. `node web/tests/check_estimator.js` checks that the JavaScript and Python versions agree.
 - `web/pages/`: static site for GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main` (one-time setup: Settings → Pages → Source: GitHub Actions).
-- `web/streamlit_app/`: Streamlit app (Streamlit Community Cloud: main file `web/streamlit_app/app.py`, requirements in the same folder). It only reads precomputed files.
+- `web/streamlit_app/`: Streamlit app (Streamlit Community Cloud: main file `web/streamlit_app/app.py`, requirements in the same folder). It only reads precomputed files; the background dot map of the static site is loaded by the component in `web/streamlit_app/bgmap/`.
+- `.github/workflows/keep-awake.yml`: opens the Streamlit app every 8 hours so that Community Cloud does not put it to sleep (after 12 hours without visits). One-time setup: Settings → Secrets and variables → Actions → Variables → `STREAMLIT_URL` = the app's address.
 
 ```
 python3 web/build_data.py                                  # after re-running the R script or the notebook
