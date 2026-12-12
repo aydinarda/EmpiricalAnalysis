@@ -1,24 +1,8 @@
 /* Background dot map (assets/bgmap.js). Link this file after style.css. */
 
-/* Faint by default */
+/* Keep the background map equally faint on all pages */
 body {
-  --bgmap-opacity: 0.10;
-}
-
-/* Slightly stronger on Home because the map is part of the story */
-body[data-tab="home"] {
-  --bgmap-opacity: 0.22;
-}
-
-/* Stronger on the actual Map page */
-body[data-tab="map"] {
-  --bgmap-opacity: 0.28;
-}
-
-/* Very faint on text- and data-heavy pages */
-body[data-tab="paper"],
-body[data-tab="explore"] {
-  --bgmap-opacity: 0.08;
+  --bgmap-opacity: 0.11;
 }
 #bg-map {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
