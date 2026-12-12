@@ -52,6 +52,17 @@ function plotlyMissing(el) {
   el.innerHTML = '<p class="caption" style="padding:1rem">The chart library could not be loaded (no internet connection?).</p>';
 }
 
+// Hovering a point (scatter: customdata, map: location) highlights that country on the background map (assets/bgmap.js).
+function hookHighlight(el) {
+  if (el._bgHooked || !el.on) return;
+  el._bgHooked = true;
+  el.on("plotly_hover", (d) => {
+    const pt = d.points && d.points[0], iso = pt && (pt.customdata || pt.location);
+    if (iso) window.BgMap?.highlight(iso);
+  });
+  el.on("plotly_unhover", () => window.BgMap?.highlight(null));
+}
+
 // ------------------------------------------------------------------ static content
 function fillTexts() {
   const t = S.site.texts;
@@ -87,6 +98,7 @@ function route() {
     $(`#tab-${t.id}`).hidden = t.id !== id;
     $(`#tablink-${t.id}`).setAttribute("aria-selected", String(t.id === id));
   }
+  window.BgMap?.setTab(id);
   renderCharts(id);
 }
 
@@ -179,6 +191,7 @@ function renderMap() {
   styleSwatches(p);
   const f = mapFigure(p);
   Plotly.react(el, f.data, f.layout, PLOT_CONFIG);
+  hookHighlight(el);
 }
 
 
@@ -249,6 +262,7 @@ function scatterFigure(groups, fit, ax, p) {
   const data = shown.map((g) => ({
     type: "scatter", mode: "markers+text", name: g.name,
     x: g.rows.map((r) => r[ax.x]), y: g.rows.map((r) => r[ax.y]), text: g.rows.map((r) => r.iso3),
+    customdata: g.rows.map((r) => r.iso3),
     textposition: "top center", textfont: { size: 9, color: p.ink2 },
     hovertext: g.rows.map((r) => `<b>${esc(r.country)}</b><br>${ax.xLabel}: ${f2(r[ax.x])}<br>${ax.yLabel}: ${f2(r[ax.y])}`),
     hovertemplate: "%{hovertext}<extra></extra>",
@@ -296,6 +310,7 @@ function renderFigures() {
     const fig = scatterFigure([{ name: "AJR countries", rows, color: p.series[0] }], fit,
                               { x: "log_settler_mortality", y: f.y, xLabel: "Log settler mortality", yLabel: f.y_label }, p);
     Plotly.react(el, fig.data, fig.layout, PLOT_CONFIG);
+    hookHighlight(el);
     $(`#${f.id}-fit`).textContent = fit ? fitText(fit) : "Not enough countries for a fitted line.";
   }
 }
@@ -377,12 +392,14 @@ function liveOpts() {
 function renderLive() {
   const opts = liveOpts();
   const res = tryOr(() => IV.run(S.regression, opts, S.site.beta_chart.reference), null);
+  window.BgMap?.setLive(res ? new Set(res.main.iso3) : null, opts.year);   // background map follows the sample and year
   $("#live-table").innerHTML = res ? liveTable(res, opts) : '<p class="caption">Not enough countries for this regression.</p>';
   const el = $("#live-chart");
   if (!window.Plotly) return plotlyMissing(el);
-  if (!res) { Plotly.purge(el); $("#live-fit").textContent = ""; return; }
+  if (!res) { Plotly.purge(el); el._bgHooked = false; $("#live-fit").textContent = ""; return; }
   const { fig, fit } = liveFigure(res, opts, pal());
   Plotly.react(el, fig.data, fig.layout, PLOT_CONFIG);
+  hookHighlight(el);
   $("#live-fit").textContent = fit ? fitText(fit) : "";
 }
 
@@ -649,7 +666,7 @@ function renderDataTable() {
     const sort = S.sort && S.sort.col === c.column ? (S.sort.dir > 0 ? "ascending" : "descending") : "none";
     return `<th data-col="${c.column}" aria-sort="${sort}" class="${isNum(c) ? "num" : ""}">${esc(c.label)}</th>`;
   }).join("") + "</tr></thead>";
-  const body = "<tbody>" + rows.map((r) => "<tr>" + cols.map((c) =>
+  const body = "<tbody>" + rows.map((r) => "<tr data-iso=\"" + esc(r.iso3) + "\">" + cols.map((c) =>
     `<td class="${isNum(c) ? "num" : ""}">${esc(fmt(r[c.column], c.format))}</td>`).join("") + "</tr>").join("") + "</tbody>";
   $("#data-table").innerHTML = head + body;
   $$("#data-table th").forEach((th) => th.addEventListener("click", () => {
@@ -678,6 +695,13 @@ function buildDataTable() {
   ["#f-source", "#f-sample"].forEach((s) => $(s).addEventListener("change", renderDataTable));
   $("#f-search").addEventListener("input", renderDataTable);
   $("#f-download").addEventListener("click", downloadCsv);
+  // hovering a row highlights that country on the background map
+  const tb = $("#data-table");
+  tb.addEventListener("mouseover", (e) => {
+    const tr = e.target.closest("tr[data-iso]");
+    window.BgMap?.highlight(tr ? tr.dataset.iso : null);
+  });
+  tb.addEventListener("mouseleave", () => window.BgMap?.highlight(null));
   renderDataTable();
 }
 
@@ -698,6 +722,7 @@ async function main() {
   buildLive();
   buildDataTable();
   enhanceTables();
+  window.BgMap?.init(S);   // background dot map (assets/bgmap.js)
   route();
   darkMQ.addEventListener("change", () => { applyPalette(); renderCharts(currentTab()); });
 }
