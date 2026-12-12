@@ -27,9 +27,10 @@ body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-/* decorative background layer: two soft glows plus a faint dot grid, fading out toward the bottom */
+/* decorative background layer: two soft glows plus a faint dot grid, fading out toward the bottom
+   (80px larger than the window on each side, so the drift below never shows the edge of the repeated glows) */
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; inset: -80px; z-index: -1; pointer-events: none;
   background:
     radial-gradient(900px 500px at 12% -5%, var(--glow1), transparent 60%),
     radial-gradient(800px 500px at 92% 8%, var(--glow2), transparent 60%),

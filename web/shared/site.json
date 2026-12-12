@@ -41,6 +41,8 @@
     "live_note": "Homoskedastic standard errors in parentheses. **Bold**: H₀ rejected at 5%, i.e. |t| above the critical value of the t distribution with N − K degrees of freedom. Maddison years use the balanced sample of Tables 2–4; \"AJR data, 1995\" uses AJR's income. The settler mortality of the Middle Eastern countries is imputed from the nearest capital.",
     "live_chart_note": "Reduced form for your selection: log GDP per capita against log settler mortality, with the bivariate OLS line. Hover over a point for the country.",
     "explore_data_intro": "One row per country with settler mortality: the AJR countries with their own data and the seven countries of our extension. Filter the rows, or download the CSV and explore it yourself.",
+    "quiz_title": "Test yourself: three exam-style questions",
+    "quiz_note": "Click an answer to receive immediate feedback. The questions follow directly from our results and become progressively more challenging.",
 
     "table1_title": "Table 1. AJR (2001), Table 4, replicated: IV regressions of log GDP per capita, 1995",
     "table2_title": "Table 2. Effect of institutions on log GDP per capita, by income year",
@@ -116,6 +118,92 @@
     {"id": "fig2", "flag": "base_sample", "y": "avexpr", "y_label": "Protection against expropriation risk, 1985–95", "note": "paper_fig2_note", "png": "figure3_R.png"}
   ],
 
+  "quiz": [
+    {
+      "title": "Question 1: Reading the results",
+      "setup": "In the base sample of 62 countries, the 2SLS effect of institutions on log income is 0.67 for income in 1970 and 1.01 for income in 1995. The estimated change over 1970–95 is Δβ = 0.344 (standard error 0.079), with t = 4.33. The 5% critical value is approximately 2.00.",
+      "parts": [
+        {
+          "q": "(a) What does Δβ = 0.344 mean?",
+          "opts": [
+            "Income per person grew by 34.4% between 1970 and 1995.",
+            "The estimated effect of one additional point of property protection on log income was 0.344 larger in 1995 than in 1970.",
+            "Property protection improved by 0.344 points between 1970 and 1995.",
+            "34.4% of the countries show a larger effect in 1995."
+          ],
+          "correct": 1,
+          "why": "Δβ is the difference between the two estimated effects: 1.01 − 0.67 = 0.34 (0.344 before rounding). It describes a change in the estimated effect of property protection, not income growth, a change in institutions, or a percentage of countries."
+        },
+        {
+          "q": "(b) Test H₀: Δβ = 0 at the 5% significance level. What is the conclusion?",
+          "opts": [
+            "Reject H₀ because |t| = 4.33 is larger than the critical value of approximately 2.00.",
+            "Do not reject H₀ because Δβ = 0.344 is smaller than AJR’s estimate of 0.94.",
+            "Do not reject H₀ because a t-statistic only counts when it is larger than 10.",
+            "No conclusion is possible without the complete 1995 dataset."
+          ],
+          "correct": 0,
+          "why": "The absolute t-statistic is 4.33, which is larger than the critical value of approximately 2.00. We therefore reject the null hypothesis that the effect remained unchanged. The value 10 is a common rule of thumb for the first-stage F-statistic, not for a t-test."
+        }
+      ]
+    },
+    {
+      "title": "Question 2: Interpreting non-significance",
+      "setup": "Between 1995 and 2025, Δβ = −0.002 (standard error 0.068), with t = −0.02. The 95% confidence interval is [−0.14, 0.13]. The estimated effect itself is close to 1 in both years.",
+      "parts": [
+        {
+          "q": "(a) What is the conclusion of the test of H₀: Δβ = 0 at the 5% significance level?",
+          "opts": [
+            "Reject H₀ because the confidence interval contains values other than zero.",
+            "Do not reject H₀ because zero lies inside the confidence interval and |t| is smaller than 2.00.",
+            "Reject H₀ because Δβ is negative.",
+            "Do not reject H₀, which proves that the effect was exactly unchanged."
+          ],
+          "correct": 1,
+          "why": "We do not reject the null hypothesis because zero lies inside the confidence interval and the absolute t-statistic is below the critical value. However, not rejecting H₀ does not prove that the two effects are exactly equal."
+        },
+        {
+          "q": "(b) Which statement is best supported by this result?",
+          "opts": [
+            "The effect was exactly the same in 1995 and 2025.",
+            "The effect changed substantially, but the test cannot detect the change.",
+            "At the 95% confidence level, the data are consistent with changes between −0.14 and 0.13, including no change.",
+            "The effect of institutions disappeared after 1995."
+          ],
+          "correct": 2,
+          "why": "The 95% confidence interval [−0.14, 0.13] includes zero and small changes in either direction. Values below −0.14 or above 0.13 lie outside this interval. However, this does not prove that the effect remained exactly unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Question 3: Challenging the identification strategy",
+      "setup": "Our extension adds seven Middle Eastern countries. Their settler mortality is not directly observed and is therefore imputed from the AJR country with the nearest capital. Most of the seven added countries are oil-rich.",
+      "parts": [
+        {
+          "q": "(a) Which statement correctly describes the exclusion restriction?",
+          "opts": [
+            "Settler mortality must be strongly correlated with institutions today.",
+            "Settler mortality must affect current income only through its effect on institutions.",
+            "Institutions must be measured without any error.",
+            "Current income must not influence current institutions."
+          ],
+          "correct": 1,
+          "why": "The exclusion restriction requires the instrument to affect the outcome only through the endogenous explanatory variable. A strong relationship between settler mortality and institutions is the relevance condition, which is assessed using the first-stage regression. The exclusion restriction cannot be tested directly."
+        },
+        {
+          "q": "(b) How could the imputation create a problem for the identification strategy?",
+          "opts": [
+            "Imputed values are random noise, and random noise in an instrument always makes the 2SLS estimate larger.",
+            "Imputation makes settler mortality identical to the institutions variable.",
+            "The imputed values may reflect regional characteristics of the donor country. If these characteristics also affect income directly, the instrument may capture more than the institutional channel.",
+            "Imputation directly changes the outcome variable, log GDP per capita."
+          ],
+          "correct": 2,
+          "why": "The imputed mortality values reflect the location and characteristics of the selected donor countries. If those regional characteristics also affect income directly, the instrument may become correlated with omitted determinants of income. Controlling for oil-rich status or excluding the imputed countries can reduce this concern, but cannot prove that the exclusion restriction holds."
+        }
+      ]
+    }
+  ],
   "data_table": [
     {"column": "country", "label": "Country"},
     {"column": "iso3", "label": "ISO3"},

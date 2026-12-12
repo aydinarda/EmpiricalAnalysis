@@ -211,3 +211,110 @@ table.rt td.is-dimmed {
   opacity: 0.18 !important;
   transition: opacity 0.15s ease;
 }
+
+/* Exam-style questions ("Test yourself", Explore tab): static site and Streamlit */
+.exam {
+  margin: 2.5rem 0 1rem;
+}
+
+.exam .exam-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.exam .score {
+  font-weight: 600;
+}
+
+.exam .exam-note {
+  margin: 0.2rem 0 0;
+  font-size: 0.88rem;
+  opacity: 0.8;
+}
+
+.exam .q {
+  margin: 1rem 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+}
+
+.exam .q h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.exam .setup {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.exam .prompt {
+  margin: 0.9rem 0 0.4rem;
+  font-weight: 600;
+}
+
+.exam .opts {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.exam .opt {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exam .opt:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.exam .locked .opt {
+  pointer-events: none;
+  cursor: default;
+}
+
+.exam .opt.correct {
+  border-color: #2ea043;
+  background: rgba(46, 160, 67, 0.2);
+}
+
+.exam .opt.wrong {
+  border-color: #da3633;
+  background: rgba(218, 54, 51, 0.18);
+}
+
+.exam .opt .mark {
+  display: inline-block;
+  min-width: 1.4rem;
+  font-weight: 700;
+}
+
+.exam .fb {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid rgba(128, 128, 128, 0.5);
+  font-size: 0.92rem;
+}
+
+.exam .fb strong {
+  margin-right: 0.3rem;
+}
+
+.exam .reset {
+  padding: 0.25rem 0.9rem;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 999px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}

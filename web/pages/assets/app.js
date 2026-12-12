@@ -624,9 +624,12 @@ function applyTable4View(el) {
   $$("thead tr, tbody tr", table).forEach((tr) => {
     if (tr.classList.contains("panel-title")) return;
     const hasSig = !!tr.querySelector("td.reject");
-    const rowDim = st.onlySig && !hasSig;
+    const rowDim = st.onlySig && !hasSig && tr.parentElement.tagName !== "THEAD";
 
-    [...tr.children].forEach((cell, idx) => {
+    let pos = 0;   // visual column: the group headings span several columns
+    [...tr.children].forEach((cell) => {
+      const idx = pos;
+      pos += Number(cell.getAttribute("colspan")) || 1;
       const colDim = idx > 0 && st.group !== "all" && colGroup.get(idx) !== st.group;
       cell.classList.toggle("is-dimmed", colDim || rowDim);
     });
@@ -639,6 +642,68 @@ function enhanceTables() {
   if (t2) bindTable2(t2);
   if (t4) bindTable4(t4);
 }
+// ------------------------------------------------------------------ exam-style questions (same as quiz() in views/explore.py)
+const LETTERS = ["A", "B", "C", "D"];
+
+function buildQuiz() {
+  const QUIZ = S.site.quiz, root = $("#exam-quiz"), scoreEl = $("#exam-score");
+  const total = QUIZ.reduce((n, q) => n + q.parts.length, 0);
+  let right = 0, done = 0;
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const showScore = () => {
+    scoreEl.textContent = done === 0 ? `${QUIZ.length} questions · ${total} answer parts`
+      : done === total ? `Final score: ${right} / ${total}`
+      : `Score so far: ${right} / ${done} (${total} answer parts in total)`;
+  };
+  const render = () => {
+    root.innerHTML = "";
+    right = 0; done = 0;
+    for (const q of QUIZ) {
+      const box = el("div", "q");
+      box.append(el("h3", null, q.title), el("p", "setup", q.setup));
+      for (const pd of q.parts) {
+        const part = el("div", "part"), options = el("div", "opts"), fb = el("p", "fb");
+        options.setAttribute("role", "group");
+        options.setAttribute("aria-label", pd.q);
+        fb.hidden = true;
+        fb.setAttribute("aria-live", "polite");
+        const buttons = pd.opts.map((text, i) => {
+          const b = el("button", "opt");
+          b.type = "button";
+          b.append(el("span", "mark", `${LETTERS[i]}.`), document.createTextNode(text));
+          b.onclick = () => {
+            if (part.classList.contains("locked")) return;
+            part.classList.add("locked");
+            buttons.forEach((x, j) => {
+              if (j === pd.correct) { x.classList.add("correct"); x.firstChild.textContent = "✓"; }
+              else if (x === b) { x.classList.add("wrong"); x.firstChild.textContent = "✗"; }
+            });
+            const ok = i === pd.correct;
+            done += 1;
+            if (ok) right += 1;
+            fb.replaceChildren(el("strong", null, ok ? "Correct." : "Not quite."), document.createTextNode(pd.why));
+            fb.hidden = false;
+            showScore();
+          };
+          options.appendChild(b);
+          return b;
+        });
+        part.append(el("p", "prompt", pd.q), options, fb);
+        box.appendChild(part);
+      }
+      root.appendChild(box);
+    }
+    showScore();
+  };
+  $("#exam-reset").onclick = render;
+  render();
+}
+
 // ------------------------------------------------------------------ country data table
 const isNum = (c) => c.format && c.format !== "yesno";
 
@@ -721,6 +786,7 @@ async function main() {
   buildTableToggle();
   buildLive();
   buildDataTable();
+  buildQuiz();
   enhanceTables();
   window.BgMap?.init(S);   // background dot map (assets/bgmap.js)
   route();

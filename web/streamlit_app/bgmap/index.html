@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Streamlit component (declared in common.py) that puts the background dot map of the static site behind the app.
+     It is an invisible iframe: on its first render it loads bgmap.css, bgmap.js and bridge.js into the app page
+     (same origin), then forwards each render's arguments (page id, live-regression sample and year) to the bridge.
+     bgmap.js, bgmap.css, world_dots.json and data.json are copied or written here by web/build_data.py. -->
+<html>
+<head><meta charset="utf-8"></head>
+<body>
+<script>
+  "use strict";
+  const send = (type, data) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+
+  function install() {
+    const P = window.parent, D = P.document;
+    if (D.getElementById("bgmap-bridge")) return;
+    const url = (f) => new URL(f, location.href).href;
+    const css = D.createElement("link");
+    css.rel = "stylesheet"; css.href = url("bgmap.css");
+    D.head.appendChild(css);
+    for (const [id, f] of [["bgmap-script", "bgmap.js"], ["bgmap-bridge", "bridge.js"]]) {
+      const s = D.createElement("script");          // runs in the app page, so it outlives this iframe
+      s.id = id; s.src = url(f); s.async = false;   // keep the order: bgmap.js before bridge.js
+      s.dataset.base = url("./");
+      D.head.appendChild(s);
+    }
+  }
+
+  window.addEventListener("message", (e) => {
+    if (!e.data || e.data.type !== "streamlit:render") return;
+    try {
+      install();
+      const P = window.parent, args = JSON.stringify(e.data.args || {});   // strings only: no objects of this frame
+      if (P.BgBridge) P.BgBridge.push(args);
+      else P.__bgPending = (P.__bgPending || "") + args + "\n";        // picked up by the bridge once it has loaded
+    } catch (err) {
+      console.warn("bgmap component: the app page is not reachable", err);
+    }
+  });
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+</script>
+</body>
+</html>
