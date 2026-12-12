@@ -96,6 +96,468 @@
         </div>
       </div>
 
+      <style>
+  .exam {
+    margin: 2.5rem 0 1rem;
+  }
+
+  .exam .exam-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .exam .score {
+    font-weight: 600;
+  }
+
+  .exam .exam-note {
+    margin: 0.2rem 0 0;
+    font-size: 0.88rem;
+    opacity: 0.8;
+  }
+
+  .exam .q {
+    margin: 1rem 0;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 10px;
+  }
+
+  .exam .q h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .exam .setup {
+    margin: 0.2rem 0 0.6rem;
+  }
+
+  .exam .prompt {
+    margin: 0.9rem 0 0.4rem;
+    font-weight: 600;
+  }
+
+  .exam .opts {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .exam .opt {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 8px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .exam .opt:hover {
+    background: rgba(128, 128, 128, 0.12);
+  }
+
+  .exam .locked .opt {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .exam .opt.correct {
+    border-color: #2ea043;
+    background: rgba(46, 160, 67, 0.2);
+  }
+
+  .exam .opt.wrong {
+    border-color: #da3633;
+    background: rgba(218, 54, 51, 0.18);
+  }
+
+  .exam .opt .mark {
+    display: inline-block;
+    min-width: 1.4rem;
+    font-weight: 700;
+  }
+
+  .exam .fb {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem 0.8rem;
+    border-left: 3px solid rgba(128, 128, 128, 0.5);
+    font-size: 0.92rem;
+  }
+
+  .exam .fb strong {
+    margin-right: 0.3rem;
+  }
+
+  .exam .reset {
+    padding: 0.25rem 0.9rem;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    border-radius: 999px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+</style>
+
+<section class="exam" id="exam-questions">
+  <h2>Test yourself: three exam-style questions</h2>
+
+  <div class="exam-top">
+    <p class="exam-note">
+      Click an answer to receive immediate feedback. The questions follow
+      directly from our results and become progressively more challenging.
+    </p>
+
+    <span
+      class="score"
+      id="exam-score"
+      aria-live="polite">
+    </span>
+  </div>
+
+  <div id="exam-quiz"></div>
+
+  <p>
+    <button type="button" class="reset" id="exam-reset">
+      Start again
+    </button>
+  </p>
+</section>
+
+<script>
+(function () {
+  var QUIZ = [
+    {
+      title: 'Question 1: Reading the results',
+
+      setup:
+        'In the base sample of 62 countries, the 2SLS effect of institutions ' +
+        'on log income is 0.67 for income in 1970 and 1.01 for income in 1995. ' +
+        'The estimated change over 1970–95 is Δβ = 0.344 ' +
+        '(standard error 0.079), with t = 4.33. ' +
+        'The 5% critical value is approximately 2.00.',
+
+      parts: [
+        {
+          q: '(a) What does Δβ = 0.344 mean?',
+
+          opts: [
+            'Income per person grew by 34.4% between 1970 and 1995.',
+
+            'The estimated effect of one additional point of property ' +
+            'protection on log income was 0.344 larger in 1995 than in 1970.',
+
+            'Property protection improved by 0.344 points between 1970 and 1995.',
+
+            '34.4% of the countries show a larger effect in 1995.'
+          ],
+
+          correct: 1,
+
+          why:
+            'Δβ is the difference between the two estimated effects: ' +
+            '1.01 − 0.67 = 0.34 (0.344 before rounding). It describes a change in the estimated ' +
+            'effect of property protection, not income growth, a change in ' +
+            'institutions, or a percentage of countries.'
+        },
+
+        {
+          q: '(b) Test H₀: Δβ = 0 at the 5% significance level. What is the conclusion?',
+
+          opts: [
+            'Reject H₀ because |t| = 4.33 is larger than the critical value of approximately 2.00.',
+
+            'Do not reject H₀ because Δβ = 0.344 is smaller than AJR’s estimate of 0.94.',
+
+            'Do not reject H₀ because a t-statistic only counts when it is larger than 10.',
+
+            'No conclusion is possible without the complete 1995 dataset.'
+          ],
+
+          correct: 0,
+
+          why:
+            'The absolute t-statistic is 4.33, which is larger than the ' +
+            'critical value of approximately 2.00. We therefore reject the ' +
+            'null hypothesis that the effect remained unchanged. The value ' +
+            '10 is a common rule of thumb for the first-stage F-statistic, ' +
+            'not for a t-test.'
+        }
+      ]
+    },
+
+    {
+      title: 'Question 2: Interpreting non-significance',
+
+      setup:
+        'Between 1995 and 2025, Δβ = −0.002 ' +
+        '(standard error 0.068), with t = −0.02. ' +
+        'The 95% confidence interval is [−0.14, 0.13]. ' +
+        'The estimated effect itself is close to 1 in both years.',
+
+      parts: [
+        {
+          q: '(a) What is the conclusion of the test of H₀: Δβ = 0 at the 5% significance level?',
+
+          opts: [
+            'Reject H₀ because the confidence interval contains values other than zero.',
+
+            'Do not reject H₀ because zero lies inside the confidence interval and |t| is smaller than 2.00.',
+
+            'Reject H₀ because Δβ is negative.',
+
+            'Do not reject H₀, which proves that the effect was exactly unchanged.'
+          ],
+
+          correct: 1,
+
+          why:
+            'We do not reject the null hypothesis because zero lies inside ' +
+            'the confidence interval and the absolute t-statistic is below ' +
+            'the critical value. However, not rejecting H₀ does not prove ' +
+            'that the two effects are exactly equal.'
+        },
+
+        {
+          q: '(b) Which statement is best supported by this result?',
+
+          opts: [
+            'The effect was exactly the same in 1995 and 2025.',
+
+            'The effect changed substantially, but the test cannot detect the change.',
+
+            'At the 95% confidence level, the data are consistent with changes between −0.14 and 0.13, including no change.',
+
+            'The effect of institutions disappeared after 1995.'
+          ],
+
+          correct: 2,
+
+          why:
+            'The 95% confidence interval [−0.14, 0.13] includes zero and ' +
+            'small changes in either direction. Values below −0.14 or above ' +
+            '0.13 lie outside this interval. However, this does not prove that ' +
+            'the effect remained exactly unchanged.'
+        }
+      ]
+    },
+
+    {
+      title: 'Question 3: Challenging the identification strategy',
+
+      setup:
+        'Our extension adds seven Middle Eastern countries. Their settler ' +
+        'mortality is not directly observed and is therefore imputed from ' +
+        'the AJR country with the nearest capital. Most of the seven added ' +
+        'countries are oil-rich.',
+
+      parts: [
+        {
+          q: '(a) Which statement correctly describes the exclusion restriction?',
+
+          opts: [
+            'Settler mortality must be strongly correlated with institutions today.',
+
+            'Settler mortality must affect current income only through its effect on institutions.',
+
+            'Institutions must be measured without any error.',
+
+            'Current income must not influence current institutions.'
+          ],
+
+          correct: 1,
+
+          why:
+            'The exclusion restriction requires the instrument to affect ' +
+            'the outcome only through the endogenous explanatory variable. ' +
+            'A strong relationship between settler mortality and institutions ' +
+            'is the relevance condition, which is assessed using the first-stage ' +
+            'regression. The exclusion restriction cannot be tested directly.'
+        },
+
+        {
+          q: '(b) How could the imputation create a problem for the identification strategy?',
+
+          opts: [
+            'Imputed values are random noise, and random noise in an instrument always makes the 2SLS estimate larger.',
+
+            'Imputation makes settler mortality identical to the institutions variable.',
+
+            'The imputed values may reflect regional characteristics of the donor country. If these characteristics also affect income directly, the instrument may capture more than the institutional channel.',
+
+            'Imputation directly changes the outcome variable, log GDP per capita.'
+          ],
+
+          correct: 2,
+
+          why:
+            'The imputed mortality values reflect the location and characteristics ' +
+            'of the selected donor countries. If those regional characteristics ' +
+            'also affect income directly, the instrument may become correlated ' +
+            'with omitted determinants of income. Controlling for oil-rich status ' +
+            'or excluding the imputed countries can reduce this concern, but cannot ' +
+            'prove that the exclusion restriction holds.'
+        }
+      ]
+    }
+  ];
+
+  var root = document.getElementById('exam-quiz');
+  var scoreEl = document.getElementById('exam-score');
+  var resetButton = document.getElementById('exam-reset');
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  var total = 0;
+  var right = 0;
+  var done = 0;
+
+  QUIZ.forEach(function (question) {
+    total += question.parts.length;
+  });
+
+  function createElement(tag, className, text) {
+    var element = document.createElement(tag);
+
+    if (className) {
+      element.className = className;
+    }
+
+    if (text) {
+      element.textContent = text;
+    }
+
+    return element;
+  }
+
+  function showScore() {
+    if (done === 0) {
+      scoreEl.textContent =
+        '3 questions · ' + total + ' answer parts';
+    } else if (done === total) {
+      scoreEl.textContent =
+        'Final score: ' + right + ' / ' + total;
+    } else {
+      scoreEl.textContent =
+        'Score so far: ' + right + ' / ' + done +
+        ' (' + total + ' answer parts in total)';
+    }
+  }
+
+  function renderQuiz() {
+    root.innerHTML = '';
+    right = 0;
+    done = 0;
+
+    QUIZ.forEach(function (question) {
+      var questionBox = createElement('div', 'q');
+
+      questionBox.appendChild(
+        createElement('h3', null, question.title)
+      );
+
+      questionBox.appendChild(
+        createElement('p', 'setup', question.setup)
+      );
+
+      question.parts.forEach(function (partData) {
+        var part = createElement('div', 'part');
+
+        part.appendChild(
+          createElement('p', 'prompt', partData.q)
+        );
+
+        var options = createElement('div', 'opts');
+        options.setAttribute('role', 'group');
+        options.setAttribute('aria-label', partData.q);
+
+        var feedback = createElement('p', 'fb');
+        feedback.hidden = true;
+        feedback.setAttribute('aria-live', 'polite');
+
+        var buttons = partData.opts.map(function (optionText, optionIndex) {
+          var button = createElement('button', 'opt');
+          button.type = 'button';
+
+          var mark = createElement(
+            'span',
+            'mark',
+            LETTERS[optionIndex] + '.'
+          );
+
+          button.appendChild(mark);
+          button.appendChild(
+            document.createTextNode(optionText)
+          );
+
+          button.onclick = function () {
+            if (part.classList.contains('locked')) {
+              return;
+            }
+
+            part.classList.add('locked');
+
+            buttons.forEach(function (optionButton, buttonIndex) {
+              if (buttonIndex === partData.correct) {
+                optionButton.classList.add('correct');
+                optionButton.firstChild.textContent = '✓';
+              } else if (optionButton === button) {
+                optionButton.classList.add('wrong');
+                optionButton.firstChild.textContent = '✗';
+              }
+            });
+
+            var isCorrect = optionIndex === partData.correct;
+
+            done += 1;
+
+            if (isCorrect) {
+              right += 1;
+            }
+
+            feedback.innerHTML = '';
+
+            feedback.appendChild(
+              createElement(
+                'strong',
+                null,
+                isCorrect ? 'Correct.' : 'Not quite.'
+              )
+            );
+
+            feedback.appendChild(
+              document.createTextNode(partData.why)
+            );
+
+            feedback.hidden = false;
+            showScore();
+          };
+
+          options.appendChild(button);
+
+          return button;
+        });
+
+        part.appendChild(options);
+        part.appendChild(feedback);
+        questionBox.appendChild(part);
+      });
+
+      root.appendChild(questionBox);
+    });
+
+    showScore();
+  }
+
+  resetButton.onclick = renderQuiz;
+
+  renderQuiz();
+})();
+</script>
       <h2>Country data</h2>
       <p data-md="explore_data_intro"></p>
       <div class="filters" id="data-filters">
