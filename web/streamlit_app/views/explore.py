@@ -1,7 +1,8 @@
 import streamlit as st
 
-from common import (PLOT_CONFIG, beta_figure, countries_df, fit_text, fmt, live_figure, live_run, live_table, load,
-                    palette, site, table, tables_css, text, year_label)
+from common import (LETTERS, PLOT_CONFIG, TABLE4_GROUPS, background_map, beta_figure, countries_df, esc, fit_text,
+                    fmt, live_figure, live_run, live_table, load, palette, quiz_score, site, table, table4_view,
+                    tables_css, text, year_label)
 
 st.markdown(text("explore_intro"))
 st.markdown(text("explore_hypotheses"))
@@ -17,7 +18,21 @@ choice = switch.segmented_control("Table view", toggle, default=toggle[0], label
 main = choice == toggle[0]
 head.subheader(text("table2_title") if main else text("table3_title"), anchor=False)
 table("table2" if main else "table3", note=text("explore_table2_note"))
-table("table4", text("table4_title"), text("explore_table4_note"))
+
+
+@st.fragment  # the window filter of Table 4 (bindTable4() in app.js) reruns only the table
+def table4():
+    st.subheader(text("table4_title"), anchor=False)
+    c1, c2 = st.columns([1, 1], vertical_alignment="center")
+    group = c1.segmented_control("Table 4 window filter", list(TABLE4_GROUPS), format_func=TABLE4_GROUPS.get,
+                                 default="all", label_visibility="collapsed", key="t4_group") or "all"
+    rejected = c2.toggle("Highlight rejected (|t| > 2.00)", key="t4_rejected")
+    table("table4", body=table4_view(group, rejected))
+    st.caption("Hover over a cell to inspect estimates, standard errors, and hypothesis tests.")
+    st.caption(text("explore_table4_note"))
+
+
+table4()
 
 
 @st.fragment  # a change of the regression's options reruns only this part of the page
@@ -53,9 +68,58 @@ def live_regression():
             if fit:
                 st.markdown(fit_text(fit))
         st.caption(text("live_chart_note"))
+    # the background map shows this sample and income year (setLive() in bgmap.js)
+    background_map("explore", key="bgmap_live", sample=res["main"]["iso3"] if res else None, year=opts["year"])
 
 
 live_regression()
+
+
+def _answer(qi, pi, oi):
+    st.session_state.quiz_answers[(qi, pi)] = oi
+
+
+@st.fragment  # answering a question reruns only the quiz (buildQuiz() in app.js)
+def quiz():
+    Q = site()["quiz"]
+    answers = st.session_state.setdefault("quiz_answers", {})
+    st.subheader(text("quiz_title"), anchor=False)
+    left, right = st.columns([3, 1], vertical_alignment="bottom")
+    left.caption(text("quiz_note"))
+    right.markdown(f"**{quiz_score(answers)}**")
+    css = []
+    with st.container(key="quiz"):
+        for qi, q in enumerate(Q):
+            with st.container(border=True, key=f"quiz_q{qi}"):
+                st.markdown(f"**{q['title']}**")
+                st.markdown(q["setup"])
+                for pi, part in enumerate(q["parts"]):
+                    st.markdown(f"**{part['q']}**")
+                    a = answers.get((qi, pi))
+                    for oi, opt in enumerate(part["opts"]):
+                        key, mark = f"quiz_{qi}_{pi}_{oi}", f"{LETTERS[oi]}."
+                        if a is not None and oi == part["correct"]:
+                            mark = "✓"
+                            css.append(f".st-key-{key} button {{ border-color: #2ea043 !important; background: rgba(46, 160, 67, 0.2) !important; }}")
+                        elif a is not None and oi == a:
+                            mark = "✗"
+                            css.append(f".st-key-{key} button {{ border-color: #da3633 !important; background: rgba(218, 54, 51, 0.18) !important; }}")
+                        st.button(f"**{mark}** {opt}", key=key, width="stretch", disabled=a is not None,
+                                  on_click=_answer, args=(qi, pi, oi))
+                    if a is not None:
+                        ok = a == part["correct"]
+                        st.html(f'<div class="exam" style="margin: 0"><p class="fb"><strong>{"Correct." if ok else "Not quite."}</strong>'
+                                f'{esc(part["why"])}</p></div>')
+    st.button("Start again", key="quiz_reset", on_click=lambda: st.session_state.quiz_answers.clear())
+    st.html("<style>" + tables_css() + """
+.st-key-quiz button { justify-content: flex-start; text-align: left; background: var(--plane); }
+[class*="st-key-quiz_q"], .st-key-quiz_reset button { background: var(--plane); }
+.st-key-quiz button p { text-align: left; }
+.st-key-quiz button:disabled { color: inherit !important; cursor: default; }
+""" + "\n".join(css) + "</style>")
+
+
+quiz()
 
 # Country data
 st.subheader("Country data", anchor=False)

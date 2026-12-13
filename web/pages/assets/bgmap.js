@@ -2,10 +2,12 @@
 // ~4,000 dots are drawn on a fixed <canvas id="bg-map"> behind the page. Each country is coloured by one of three
 // layers: settler mortality, institutions (AJR index) or income (by year). app.js feeds it the data and the events.
 // Public API (all safe to call before the map file has loaded):
-//   BgMap.init(S)            S = the app state from app.js (site, countries, regression, beta)
+//   BgMap.init(S, opts)      S = the app state from app.js (site, countries, regression, beta);
+//                            opts (optional, used by the Streamlit app): worldUrl, busy (extra CSS selector)
 //   BgMap.setTab(id)         called on every tab change
 //   BgMap.setLive(set, year) the live regression: iso3 codes in the sample (or null) and the income year
 //   BgMap.highlight(iso3)    highlight one country (null clears), used for cross-highlighting from charts/tables
+//   BgMap.mountUI()          (re)build the control card if #bg-controls is empty (Streamlit re-creates it)
 "use strict";
 
 window.BgMap = (() => {
@@ -14,11 +16,14 @@ window.BgMap = (() => {
   const WARM = ["#f7d7a8", "#f1a15f", "#dc5b32", "#9b2233"];
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const darkMQ = matchMedia("(prefers-color-scheme: dark)");
-  const BUSY = "a,button,input,select,textarea,table,.chart,.tile,.bgctl,p,h1,h2,h3,li,figure,label,summary,details,.site-header";
+  let BUSY = "a,button,input,select,textarea,table,.chart,.tile,.bgctl,p,h1,h2,h3,li,figure,label,summary,details,.site-header";
 
   const LEGEND = { mortality: ["Low mortality", "High mortality"], institutions: ["Weak protection", "Strong protection"],
                    income: ["Low income", "High income"] };
   const VALUE_LABEL = { mortality: "Log settler mortality", institutions: "Institutions (0–10)", income: "Log GDP per capita" };
+
+  // fmt() of app.js when it is there (static site); the Streamlit app has no app.js and only needs ".2f"
+  const fmt = (v, spec) => (typeof window.fmt === "function" ? window.fmt(v, spec) : Number(v).toFixed(2).replace("-", "−"));
 
   const st = { layer: "mortality", year: null, sample: null, ext: null, hov: null, hoverOk: false, mx: -9999, my: -9999 };
   let S = null, cv = null, ctx = null, tip = null, ui = null;
@@ -243,8 +248,9 @@ window.BgMap = (() => {
   }
 
   // ---------------------------------------------------------------- public API
-  function init(state) {
+  function init(state, opts = {}) {
     S = state;
+    if (opts.busy) BUSY += "," + opts.busy;
     cv = document.getElementById("bg-map");
     if (!cv) return;
     ctx = cv.getContext("2d");
@@ -264,14 +270,15 @@ window.BgMap = (() => {
     if (!REDUCED) addEventListener("scroll", kick, { passive: true });
     darkMQ.addEventListener("change", () => { retarget(); });
 
-    fetch("assets/world_dots.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((w) => {
+    const worldUrl = opts.worldUrl || "assets/world_dots.json";
+    fetch(worldUrl).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((w) => {
       world = w; n = w.pts.length / 3;
       cidx = Uint16Array.from({ length: n }, (_, i) => w.pts[3 * i + 2]);
       px = new Float32Array(n); py = new Float32Array(n);
       cur = new Float32Array(4 * n); tgt = new Float32Array(4 * n);
       isoIndex = new Map(w.iso.map((c, i) => [c, i]));
       layout(); retarget();
-    }).catch((e) => console.warn("BgMap: assets/world_dots.json could not be loaded", e));
+    }).catch((e) => console.warn(`BgMap: ${worldUrl} could not be loaded`, e));
   }
 
   function setTab(id) {
@@ -293,5 +300,12 @@ window.BgMap = (() => {
     kick();
   }
 
-  return { init, setTab, setLive, highlight };
+  function mountUI() {
+    const host = document.getElementById("bg-controls");
+    if (!S || !host || host.firstElementChild) return;
+    buildUI();
+    if (world) retarget();
+  }
+
+  return { init, setTab, setLive, highlight, mountUI };
 })();

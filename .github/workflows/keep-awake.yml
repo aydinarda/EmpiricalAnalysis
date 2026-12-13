@@ -1,0 +1,35 @@
+# Keeps the Streamlit app awake. Streamlit Community Cloud puts apps to sleep after 12 hours without traffic;
+# every 8 hours a headless browser opens the app (a plain HTTP request does not count as a visit), which leaves
+# 4 hours of slack for GitHub's delayed scheduled runs. If the app is asleep anyway, the script wakes it up.
+#
+# One-time setup: Settings -> Secrets and variables -> Actions -> Variables -> New repository variable
+#   STREAMLIT_URL = https://<your-app>.streamlit.app        (the job is skipped while it is not set)
+# GitHub disables scheduled workflows after 60 days without activity in the repository; re-enable it under Actions.
+name: Keep the Streamlit app awake
+
+on:
+  schedule:
+    - cron: "17 */8 * * *"   # 00:17, 08:17 and 16:17 UTC (off the full hour, when the scheduler is busiest)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visit:
+    if: vars.STREAMLIT_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Playwright (uses the runner's Google Chrome)
+        run: pip install playwright==1.66.0
+      - name: Open the app
+        env:
+          STREAMLIT_URL: ${{ vars.STREAMLIT_URL }}
+        run: python3 .github/scripts/keep_awake.py "$STREAMLIT_URL"

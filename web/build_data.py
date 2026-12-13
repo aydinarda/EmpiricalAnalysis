@@ -6,6 +6,9 @@ Reads the replication output (output/), the extension results (results/) and the
     web/pages/data/          GitHub Pages (static)
     web/streamlit_app/data/  Streamlit
 
+and the files of the background dot map into the Streamlit component web/streamlit_app/bgmap/ (bgmap.js, bgmap.css and
+world_dots.json copied from web/pages/assets/, plus data.json with the few columns the map needs).
+
 All parsing happens here, so the apps only read small, ready-to-use files.
 Run from anywhere:  python3 web/build_data.py
 """
@@ -22,6 +25,8 @@ WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 SHARED = WEB / "shared"
 TARGETS = [WEB / "pages" / "data", WEB / "streamlit_app" / "data"]
+BGMAP = WEB / "streamlit_app" / "bgmap"           # Streamlit component that shows the background map of the static site
+BGMAP_FILES = ["bgmap.js", "bgmap.css", "world_dots.json"]
 EXPECTED = WEB / "tests" / "expected_live.json"   # Python results the JavaScript estimator must reproduce
 
 sys.path.insert(0, str(WEB / "streamlit_app"))
@@ -387,6 +392,20 @@ def main():
         for f in ("figure1_R.png", "figure3_R.png"):
             shutil.copy(ROOT / "output" / f, out / "figures" / f)
         print(f"wrote {out.relative_to(ROOT)}: {sorted(p.name for p in out.iterdir())}")
+
+    # background dot map in Streamlit: the same script and dots as the static site, and only the data it reads
+    bg = {
+        "site": {"palette": site["palette"], "beta_chart": site["beta_chart"]},
+        "countries": [{k: r[k] for k in ("iso3", "country", "log_settler_mortality", "avexpr")} for r in countries],
+        "regression": {"years": regression["years"], "post_crisis": post,
+                       "rows": [{"iso3": r["iso3"], **{f"y{y}": r[f"y{y}"] for y in regression["years"]}}
+                                for r in regression["rows"]]},
+        "beta": {"years": beta["years"], "panels": {k: {"b": v["b"]} for k, v in beta["panels"].items()}},
+    }
+    (BGMAP / "data.json").write_text(json.dumps(bg, ensure_ascii=False), encoding="utf-8")
+    for f in BGMAP_FILES:
+        shutil.copy(WEB / "pages" / "assets" / f, BGMAP / f)
+    print(f"wrote {BGMAP.relative_to(ROOT)}: {['data.json', *BGMAP_FILES]}")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ for col, tile in zip(cols, load("headline")["tiles"]):
         st.metric(tile["label"], tile["value"], border=True)
         st.caption(tile["detail"])
 st.caption(text("home_tiles_note"))
+st.html('<div class="bgctl" id="bg-controls"></div>')   # filled by bgmap.js (layer buttons, year slider, legend)
 left, right = st.columns(2, gap="large")
 left.markdown(text("home_idea"))
 right.markdown(text("home_extension"))
