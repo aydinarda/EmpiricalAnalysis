@@ -387,7 +387,6 @@ def main():
         (out / "headline.json").write_text(json.dumps(headline, ensure_ascii=False, indent=1), encoding="utf-8")
         (out / "countries.json").write_text(json.dumps(countries, ensure_ascii=False), encoding="utf-8")
         (out / "regression.json").write_text(json.dumps(regression, ensure_ascii=False), encoding="utf-8")
-        shutil.copy(ROOT / "results" / "countries.csv", out / "countries.csv")
         shutil.copy(SHARED / "tables.css", out / "tables.css")
         for f in ("figure1_R.png", "figure3_R.png"):
             shutil.copy(ROOT / "output" / f, out / "figures" / f)
