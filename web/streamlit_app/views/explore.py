@@ -90,7 +90,7 @@ def quiz():
     css = []
     with st.container(key="quiz"):
         for qi, q in enumerate(Q):
-            with st.container(border=True):
+            with st.container(border=True, key=f"quiz_q{qi}"):
                 st.markdown(f"**{q['title']}**")
                 st.markdown(q["setup"])
                 for pi, part in enumerate(q["parts"]):
@@ -112,7 +112,8 @@ def quiz():
                                 f'{esc(part["why"])}</p></div>')
     st.button("Start again", key="quiz_reset", on_click=lambda: st.session_state.quiz_answers.clear())
     st.html("<style>" + tables_css() + """
-.st-key-quiz button { justify-content: flex-start; text-align: left; }
+.st-key-quiz button { justify-content: flex-start; text-align: left; background: var(--plane); }
+[class*="st-key-quiz_q"], .st-key-quiz_reset button { background: var(--plane); }
 .st-key-quiz button p { text-align: left; }
 .st-key-quiz button:disabled { color: inherit !important; cursor: default; }
 """ + "\n".join(css) + "</style>")

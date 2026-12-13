@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -62,9 +64,47 @@
 
     <!-- Explore yourself & our extension -->
     <section class="tab" id="tab-explore" role="tabpanel" hidden>
-      <p data-md="explore_intro"></p>
+      <nav class="explore-toc" aria-label="Explore page sections">
+        <p class="explore-toc__title">On this page</p>
+
+        <button type="button" class="is-active"
+                data-scroll-target="explore-overview">
+          Overview
+        </button>
+
+        <button type="button"
+                data-scroll-target="explore-effect">
+          Effect over time
+        </button>
+
+        <button type="button"
+                data-scroll-target="t23-title">
+          Results by year
+        </button>
+
+        <button type="button"
+                data-scroll-target="explore-change-tests">
+          Tests of change
+        </button>
+
+        <button type="button"
+                data-scroll-target="explore-live">
+          Run your own regression
+        </button>
+
+        <button type="button"
+                data-scroll-target="exam-questions">
+          Exam-style questions
+        </button>
+
+        <button type="button"
+                data-scroll-target="explore-country-data">
+          Country data
+        </button>
+      </nav>
+      <p id="explore-overview" data-md="explore_intro"></p>
       <p data-md="explore_hypotheses"></p>
-      <h2 data-text="beta_chart_title"></h2>
+      <h2 id="explore-effect" data-text="beta_chart_title"></h2>
       <div class="chart chart-beta" id="beta"></div>
       <p class="caption" data-md="explore_chart_note"></p>
       <div data-md-block="explore_results"></div>
@@ -76,11 +116,11 @@
       <div id="t23"></div>
       <p class="rt-note" data-md="explore_table2_note"></p>
 
-      <h2 data-text="table4_title"></h2>
+      <h2 id="explore-change-tests" data-text="table4_title"></h2>
       <div data-table="table4"></div>
       <p class="rt-note" data-md="explore_table4_note"></p>
 
-      <h2 data-text="live_title"></h2>
+      <h2 id="explore-live" data-text="live_title"></h2>
       <p data-md="live_intro"></p>
       <div class="filters" id="live-controls">
         <label>Income year <select id="l-year"></select></label>
@@ -110,7 +150,7 @@
         <div id="exam-quiz"></div>
         <p><button type="button" class="reset" id="exam-reset">Start again</button></p>
       </section>
-      <h2>Country data</h2>
+      <h2 id="explore-country-data">Country data</h2>
       <p data-md="explore_data_intro"></p>
       <div class="filters" id="data-filters">
         <label>Source <select id="f-source"><option value="">All</option></select></label>
@@ -134,6 +174,135 @@
       <p class="links" id="links"></p>
     </div>
   </footer>
+  <script>
+(function () {
+  const nav = document.querySelector('.explore-toc');
+  const exploreTab = document.getElementById('tab-explore');
+
+  if (!nav || !exploreTab) return;
+
+  const buttons = Array.from(
+    nav.querySelectorAll('button[data-scroll-target]')
+  );
+
+  const items = buttons
+    .map(function (button) {
+      return {
+        button: button,
+        section: document.getElementById(
+          button.dataset.scrollTarget
+        )
+      };
+    })
+    .filter(function (item) {
+      return item.section;
+    });
+
+  function setActive(activeButton) {
+    buttons.forEach(function (button) {
+      const isActive = button === activeButton;
+
+      button.classList.toggle('is-active', isActive);
+
+      if (isActive) {
+        button.setAttribute('aria-current', 'location');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+  let isAutoScrolling = false;
+let autoScrollTimer;
+
+function finishAutoScroll() {
+  isAutoScrolling = false;
+  updateActiveSection();
+}
+
+buttons.forEach(function (button) {
+  button.addEventListener('click', function () {
+    const target = document.getElementById(
+      button.dataset.scrollTarget
+    );
+
+    if (!target) return;
+
+    /* Keep the clicked item active during smooth scrolling. */
+    isAutoScrolling = true;
+    setActive(button);
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    target.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start'
+    });
+
+    /* Fallback in case the browser does not fire a scroll event. */
+    clearTimeout(autoScrollTimer);
+    autoScrollTimer = setTimeout(finishAutoScroll, 1200);
+  });
+});
+
+  function updateActiveSection() {
+    scrollScheduled = false;
+    if (isAutoScrolling) return;
+
+    if (exploreTab.hidden || items.length === 0) return;
+
+    const activationPoint = Math.min(
+      window.innerHeight * 0.5,
+      520
+    );
+    let currentItem = items[0];
+
+    items.forEach(function (item) {
+      if (
+        item.section.getBoundingClientRect().top <=
+        activationPoint
+      ) {
+        currentItem = item;
+      }
+    });
+
+    setActive(currentItem.button);
+  }
+
+  function scheduleUpdate() {
+    if (scrollScheduled) return;
+
+    scrollScheduled = true;
+    window.requestAnimationFrame(updateActiveSection);
+  }
+
+ window.addEventListener(
+  'scroll',
+  function () {
+    if (isAutoScrolling) {
+      clearTimeout(autoScrollTimer);
+
+      /* Unlock the scrollspy shortly after smooth scrolling ends. */
+      autoScrollTimer = setTimeout(finishAutoScroll, 150);
+      return;
+    }
+
+    scheduleUpdate();
+  },
+  { passive: true }
+);
+
+  window.addEventListener('resize', scheduleUpdate);
+
+  new MutationObserver(scheduleUpdate).observe(exploreTab, {
+    attributes: true,
+    attributeFilter: ['hidden']
+  });
+
+  updateActiveSection();
+})();
+</script>
 </body>
 <script>
   (() => {
